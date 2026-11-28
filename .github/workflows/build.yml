@@ -1,0 +1,53 @@
+name: Build Hachi APK
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: File er naam thik kora (phone er boro akkhor)
+        run: |
+          [ -f Pubspec.yaml ] && mv Pubspec.yaml pubspec.yaml || true
+          [ -d Lib ] && mv Lib lib || true
+          [ -f lib/Main.dart ] && mv lib/Main.dart lib/main.dart || true
+          [ -d Hachi_android ] && mv Hachi_android hachi_android || true
+          [ -d lib/hachi_android ] && mv lib/hachi_android hachi_android || true
+          [ -d lib/Hachi_android ] && mv lib/Hachi_android hachi_android || true
+          rm -rf hachi_android/.github
+          [ -f hachi_android/androidManifest.xml ] && mv hachi_android/androidManifest.xml hachi_android/AndroidManifest.xml || true
+          ls -R lib hachi_android pubspec.yaml
+
+      - name: Android project toiri
+        run: |
+          flutter create --platforms=android --org com.ainul --project-name hachi .
+          cp hachi_android/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
+          rm -rf test
+
+      - name: APK build
+        run: |
+          flutter pub get
+          flutter build apk --release
+
+      - name: Download link banano (Releases)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: Hachi v${{ github.run_number }}
+          files: build/app/outputs/flutter-apk/app-release.apk
