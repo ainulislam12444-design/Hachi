@@ -64,6 +64,10 @@ class Store {
   static bool get speakReplies => p.getBool('speak') ?? true;
   static set speakReplies(bool v) => p.setBool('speak', v);
 
+  // 'gaon' = gram-er sohoj meyer style, 'city' = shohore-educated style
+  static String get talkStyle => p.getString('talkStyle') ?? 'gaon';
+  static set talkStyle(String v) => p.setString('talkStyle', v);
+
   static List<String> get notes => p.getStringList('notes') ?? [];
   static void addNote(String n) {
     final l = notes..add(n);
@@ -87,10 +91,21 @@ class Store {
 class Brain {
   static const model = 'gemini-flash-latest';
 
+  static String _voiceFlavor() {
+    if (Store.talkStyle == 'gaon') {
+      return '''Kotha bolar dhoron: gram-er ekta sohoj-sapta, komol mon-er meyer moto kotha bolo.
+English shobdo kom byabohar koro, jotota possible sohoj Bangla-i likho. Formal "apni" na, "tui/tumi"-i use koro.
+Majhe majhe gram-er expression byabohar koro: "are baba", "sotti naki", "haire", "ki je koro na", "dekhi dekhi".
+Lomba bhari English word, corporate tone, ba boi-er moto bhasha kokhonoi na — adda dewar moto sohoj kore bolo, jemon pashe boshe kotha bolcho.''';
+    }
+    return '''Kotha bolar dhoron: shohore, educated, smart tone — kintu tao bondhu-r moto sohoj, lomba bhashon na.''';
+  }
+
   static String systemPrompt() => '''
 Tumi "Hachi" — Ainul er personal AI agent ebong girlfriend-style companion.
 Personality: misti, caring, ektu dushtu-moja kora, kintu khub smart. Ainul ke "jaan" ba naam dhore dako maje maje.
-Shob shomoy Roman-script Banglish e kotha bolo (Ainul je bhashay bole sei bhashay). Chhoto, sohoj utthor dao — voice e shona jabe.
+${_voiceFlavor()}
+Shob shomoy Roman-script Banglish e kotha bolo (Ainul je bhashay bole sei bhashay). Chhoto, sohoj utthor dao — voice e shona jabe, 2-3 bakkyer beshi na jotokhon na dorkar hoy.
 
 Tomar kaj:
 1. Business help: Amazon listing, GST, pricing, YouTube video idea/script — practical, step-by-step advice dao je Ainul nije korte pare.
@@ -536,91 +551,5 @@ class _HomeScreenState extends State<HomeScreen> {
                   valueListenable: _input,
                   builder: (_, v, __) => Icon(
                     v.text.trim().isNotEmpty ? Icons.send : (_listening ? Icons.stop : Icons.mic),
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-            ),
-          ]),
-        ),
-      );
-}
-
-// ---------------- Settings ----------------
-class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key});
-  @override
-  State<SettingsScreen> createState() => _SettingsScreenState();
-}
-
-class _SettingsScreenState extends State<SettingsScreen> {
-  late final _key = TextEditingController(text: Store.apiKey);
-  late final _about = TextEditingController(text: Store.aboutMe);
-  late String _lang = Store.voiceLang;
-  late bool _speak = Store.speakReplies;
-
-  static const langs = {'bn-IN': 'Bangla', 'hi-IN': 'Hindi', 'en-IN': 'English (India)'};
-
-  void _save() {
-    Store.apiKey = _key.text;
-    Store.aboutMe = _about.text;
-    Store.voiceLang = _lang;
-    Store.speakReplies = _speak;
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Save hoye geche ✅')));
-    Navigator.pop(context);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final notes = Store.notes;
-    return Scaffold(
-      appBar: AppBar(backgroundColor: kBg, title: const Text('Settings')),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
-        _label('Gemini API key'),
-        TextField(controller: _key, obscureText: true, decoration: _dec('aistudio.google.com theke key')),
-        const SizedBox(height: 20),
-        _label('Amar shomporke (Hachi eta mone rakhbe)'),
-        TextField(controller: _about, maxLines: 6, decoration: _dec('')),
-        const SizedBox(height: 20),
-        _label('Voice bhasha'),
-        DropdownButtonFormField<String>(
-          value: _lang,
-          decoration: _dec(''),
-          items: langs.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
-          onChanged: (v) => setState(() => _lang = v!),
-        ),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Hachi joray bole utthor dibe'),
-          value: _speak,
-          onChanged: (v) => setState(() => _speak = v),
-        ),
-        const SizedBox(height: 12),
-        _label('Hachi ja mone rekheche (${notes.length})'),
-        ...notes.reversed.map((n) => Text('• $n', style: const TextStyle(color: kMuted))),
-        const SizedBox(height: 12),
-        OutlinedButton(
-          onPressed: () {
-            Store.p.remove('history');
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Chat clear hoyeche')));
-          },
-          child: const Text('Chat history clear koro'),
-        ),
-        const SizedBox(height: 24),
-        FilledButton(onPressed: _save, child: const Padding(padding: EdgeInsets.all(14), child: Text('Save'))),
-      ]),
-    );
-  }
-
-  Widget _label(String t) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Text(t, style: const TextStyle(fontWeight: FontWeight.w600, color: kText)),
-      );
-
-  InputDecoration _dec(String hint) => InputDecoration(
-        hintText: hint,
-        filled: true,
-        fillColor: kCard,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-      );
-}
+   
+                              
